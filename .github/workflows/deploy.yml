@@ -23,25 +23,25 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Checkout Repository
+- name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Prepare Report Directory
+- name: Prepare Report Directory
         run: mkdir -p reports site
 
-      - name: Set up SSH Key
+- name: Set up SSH Key
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Set up Cloudflare Tunnel CLI
+- name: Set up Cloudflare Tunnel CLI
         run: |
           curl -fL --output cloudflared \
             https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
           chmod +x cloudflared
           sudo mv cloudflared /usr/local/bin/cloudflared
 
-      - name: Configure SSH to use Cloudflare Tunnel
+- name: Configure SSH to use Cloudflare Tunnel
         run: |
           mkdir -p ~/.ssh
           cat >> ~/.ssh/config <<'EOF'
@@ -53,7 +53,7 @@ jobs:
           EOF
           chmod 600 ~/.ssh/config
 
-      - name: Run Ansible Playbook and Capture Output
+- name: Run Ansible Playbook and Capture Output
         id: ansible
         continue-on-error: true
         uses: dawidd6/action-ansible-playbook@v2
@@ -65,7 +65,7 @@ jobs:
           directory: ./
           options: -i inventory-tunnelcloudflare.ini --limit ubuntu1_SytemInfo_sshGithub
 
-      - name: Generate System Health Reports
+- name: Generate System Health Reports
         if: always()
         env:
           ANSIBLE_STATUS: ${{ steps.ansible.outcome }}
@@ -104,21 +104,21 @@ jobs:
               )
 
           report = f"""==================================================
-PROXMOX VM SYSTEM HEALTH REPORT
-==================================================
-Workflow Run: {run_number}
-Run Note: {run_note}
-Generated: {timestamp}
-Target Group: ubuntu1_SytemInfo_sshGithub
-SSH Endpoint: ssh.harithwish.com
-Ansible Action Status: {status}
+          PROXMOX VM SYSTEM HEALTH REPORT
+          ==================================================
+          Workflow Run: {run_number}
+          Run Note: {run_note}
+          Generated: {timestamp}
+          Target Group: ubuntu1_SytemInfo_sshGithub
+          SSH Endpoint: ssh.harithwish.com
+          Ansible Action Status: {status}
 
-==================================================
-ACTUAL ANSIBLE OUTPUT
-==================================================
+          ==================================================
+          ACTUAL ANSIBLE OUTPUT
+          ==================================================
 
-{actual_output}
-"""
+          {actual_output}
+          """
 
           report_file.write_text(report, encoding="utf-8")
 
@@ -204,7 +204,7 @@ ACTUAL ANSIBLE OUTPUT
           (Path("site") / "index.html").write_text(html, encoding="utf-8")
           PY
 
-      - name: Upload System Health Reports
+- name: Upload System Health Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -213,23 +213,5 @@ ACTUAL ANSIBLE OUTPUT
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Upload Website to GitHub Pages
-        if: always() && steps.ansible.outcome != 'skipped'
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: site/
-
-      - name: Wait for Artifact Metadata
-        if: always() && steps.ansible.outcome != 'skipped'
-        run: sleep 5
-
-      - name: Deploy Website to GitHub Pages
-        if: always() && steps.ansible.outcome != 'skipped'
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-      - name: Fail Workflow if Ansible Failed
-        if: steps.ansible.outcome == 'failure'
-        run: |
-          echo "Ansible playbook failed. Check the workflow logs."
-          exit 1
+- name: Upload Website to GitHub Pages
+        if: steps.ansible
