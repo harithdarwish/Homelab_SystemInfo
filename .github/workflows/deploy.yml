@@ -89,7 +89,7 @@ jobs:
           status = os.environ.get("ANSIBLE_STATUS", "unknown").upper()
           run_number = os.environ.get("RUN_NUMBER", "unknown")
           run_note = os.environ.get("RUN_NOTE", "Routine System Check")
-          
+
           # Force local Malaysia time (UTC+8)
           timestamp = datetime.now(ZoneInfo("Asia/Kuala_Lumpur")).strftime("%Y-%m-%d %H:%M:%S MYT")
 
@@ -104,21 +104,21 @@ jobs:
               )
 
           report = f"""==================================================
-          PROXMOX VM SYSTEM HEALTH REPORT
-          ==================================================
-          Workflow Run: {run_number}
-          Run Note: {run_note}
-          Generated: {timestamp}
-          Target Group: ubuntu1_SytemInfo_sshGithub
-          SSH Endpoint: ssh.harithwish.com
-          Ansible Action Status: {status}
+PROXMOX VM SYSTEM HEALTH REPORT
+==================================================
+Workflow Run: {run_number}
+Run Note: {run_note}
+Generated: {timestamp}
+Target Group: ubuntu1_SytemInfo_sshGithub
+SSH Endpoint: ssh.harithwish.com
+Ansible Action Status: {status}
 
-          ==================================================
-          ACTUAL ANSIBLE OUTPUT
-          ==================================================
+==================================================
+ACTUAL ANSIBLE OUTPUT
+==================================================
 
-          {actual_output}
-          """
+{actual_output}
+"""
 
           report_file.write_text(report, encoding="utf-8")
 
@@ -214,13 +214,17 @@ jobs:
           retention-days: 30
 
       - name: Upload Website to GitHub Pages
-        if: steps.ansible.outcome == 'success'
+        if: always() && steps.ansible.outcome != 'skipped'
         uses: actions/upload-pages-artifact@v4
         with:
           path: site/
 
+      - name: Wait for Artifact Metadata
+        if: always() && steps.ansible.outcome != 'skipped'
+        run: sleep 5
+
       - name: Deploy Website to GitHub Pages
-        if: steps.ansible.outcome == 'success'
+        if: always() && steps.ansible.outcome != 'skipped'
         id: deployment
         uses: actions/deploy-pages@v4
 
